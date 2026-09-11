@@ -58,59 +58,59 @@ const ACTIVITIES = [
 const SEMESTERS = [
   {
     id: "1-sem-1", title: "Jaar 1 - Semester 1", course: "Open Propedeuse Prod & Dev. 1",
-    targetLevel: "Niveau 1",
+    targetLevel: "Taak (niveau 1)",
     skillRule: "4 van 10 op niveau 1", skillTiers: [{ level: 1, count: 4 }],
     hboRule: "Nog geen HBO-i-eis", hboTiers: null,
     kpmRule: "Nog geen KPM-eis", kpmTiers: null
   },
   {
     id: "1-sem-2", title: "Jaar 1 - Semester 2", course: "Open Propedeuse Prod & Dev. 2",
-    targetLevel: "Niveau 1",
-    skillRule: "2 op startniveau en 7 op niveau 1", skillTiers: [{ level: -1, count: 2 }, { level: 1, count: 7 }],
+    targetLevel: "Taak (niveau 1)",
+    skillRule: "8 van 10 op niveau 1", skillTiers: [{ level: 1, count: 8 }],
     hboRule: "4 op niveau 1", hboTiers: [{ level: 1, count: 4 }],
-    kpmRule: "1 op niveau 1", kpmTiers: [{ level: 1, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 1", kpmTiers: [{ level: 1, count: 1 }]
   },
   {
     id: "2-sem-1", title: "Jaar 2 - Semester 1", course: "Open Projecten 1 met beroepsrol",
-    targetLevel: "Niveau 1/2",
-    skillRule: "6 op niveau 1 en 3 op niveau 2", skillTiers: [{ level: 1, count: 6 }, { level: 2, count: 3 }],
+    targetLevel: "Probleem (niveau 2)",
+    skillRule: "4 op niveau 2 en 6 op niveau 1", skillTiers: [{ level: 2, count: 4 }, { level: 1, count: 6 }],
     hboRule: "6 op niveau 1", hboTiers: [{ level: 1, count: 6 }],
-    kpmRule: "1 op niveau 1", kpmTiers: [{ level: 1, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 1", kpmTiers: [{ level: 1, count: 1 }]
   },
   {
     id: "2-sem-2", title: "Jaar 2 - Semester 2", course: "Open Projecten 2 met beroepsrol",
-    targetLevel: "Niveau 2",
-    skillRule: "2 op niveau 1 en 7 op niveau 2", skillTiers: [{ level: 1, count: 2 }, { level: 2, count: 7 }],
+    targetLevel: "Probleem (niveau 2)",
+    skillRule: "8 op niveau 2 en 2 op niveau 1", skillTiers: [{ level: 2, count: 8 }, { level: 1, count: 2 }],
     hboRule: "4 op niveau 2 en 2 op niveau 1", hboTiers: [{ level: 2, count: 4 }, { level: 1, count: 2 }],
-    kpmRule: "1 op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
   },
   {
     id: "3-innovation-1", title: "Jaar 3", course: "Open Innovation 1 met beroepsrol",
-    targetLevel: "Niveau 2/3",
-    skillRule: "8 op niveau 2 en 1 op niveau 3", skillTiers: [{ level: 2, count: 8 }, { level: 3, count: 1 }],
+    targetLevel: "Situatie (niveau 3)",
+    skillRule: "3 op niveau 3 en 7 op niveau 2", skillTiers: [{ level: 3, count: 3 }, { level: 2, count: 7 }],
     hboRule: "1 op niveau 3 en 4 op niveau 2", hboTiers: [{ level: 3, count: 1 }, { level: 2, count: 4 }],
-    kpmRule: "1 op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
   },
   {
     id: "3-4-innovation-2", title: "Jaar 3 of 4", course: "Open Innovation 2 met beroepsrol",
-    targetLevel: "Niveau 2/3",
-    skillRule: "6 op niveau 2 en 3 op niveau 3", skillTiers: [{ level: 2, count: 6 }, { level: 3, count: 3 }],
+    targetLevel: "Situatie (niveau 3)",
+    skillRule: "4 op niveau 3 en 6 op niveau 2", skillTiers: [{ level: 3, count: 4 }, { level: 2, count: 6 }],
     hboRule: "2 op niveau 3 en 4 op niveau 2", hboTiers: [{ level: 3, count: 2 }, { level: 2, count: 4 }],
-    kpmRule: "1 op niveau 3", kpmTiers: [{ level: 3, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
   },
   {
     id: "3-4-innovation-3", title: "Jaar 3 of 4", course: "Open Innovation 3 + beroepsrol",
-    targetLevel: "Niveau 3",
-    skillRule: "4 op niveau 2 en 5 op niveau 3", skillTiers: [{ level: 2, count: 4 }, { level: 3, count: 5 }],
+    targetLevel: "Situatie (niveau 3)",
+    skillRule: "5 op niveau 3 en 5 op niveau 2", skillTiers: [{ level: 3, count: 5 }, { level: 2, count: 5 }],
     hboRule: "2 op niveau 3 en 4 op niveau 2", hboTiers: [{ level: 3, count: 2 }, { level: 2, count: 4 }],
-    kpmRule: "1 op niveau 3", kpmTiers: [{ level: 3, count: 1 }]
+    kpmRule: "Minimaal KPM op niveau 2", kpmTiers: [{ level: 2, count: 1 }]
   },
   {
     id: "4-sem-2", title: "Jaar 4 - Semester 2", course: "Afstuderen",
     targetLevel: "Afstuderen",
-    skillRule: "OC en KPM voldoende, KC en JO voldoende, overige vaardigheden samen voldoende", skillTiers: null,
+    skillRule: "Geen vaste LEF-eis, beoordeling via het assessment", skillTiers: null,
     hboRule: "1 op niveau 3 en 1 op niveau 2", hboTiers: [{ level: 3, count: 1 }, { level: 2, count: 1 }],
-    kpmRule: "Samen met OC voldoende", kpmTiers: null
+    kpmRule: "BOKSA", kpmTiers: null
   }
 ];
 
