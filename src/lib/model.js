@@ -1,14 +1,12 @@
-/* Open ICT - model, opslag en het rekenwerk achter de semestereisen.
-   Bewust los van de rendering, zodat de Android-versie dezelfde opzet kan volgen. */
-
-const STORAGE_KEY = "open-ict-pwa-state-v2";
-const LEGACY_KEY = "open-ict-pwa-state-v1";
+/* Open ICT - vaste gegevens, het rekenwerk achter de semestereisen en het
+   normaliseren van opgeslagen voortgang. Dit bestand is puur: geen browser,
+   geen server, geen opslag. */
 
 /* ---------- vaste gegevens ---------- */
 
 // De LEF-niveaus hebben namen, geen nummers: die staan erbij zodat je niet hoeft te onthouden
 // wat "niveau 2" ook alweer betekende.
-const LEVELS = [
+export const LEVELS = [
   { value: -1, short: "Start", label: "Startniveau", blurb: "je begint hieraan" },
   { value: 1, short: "N1", label: "Niveau 1", blurb: "taakgericht" },
   { value: 2, short: "N2", label: "Niveau 2", blurb: "probleemgericht" },
@@ -16,9 +14,9 @@ const LEVELS = [
   { value: 4, short: "N4", label: "Niveau 4", blurb: "professiegericht" }
 ];
 
-const TASK_LEVELS = LEVELS.filter((level) => level.value > 0);
+export const TASK_LEVELS = LEVELS.filter((level) => level.value > 0);
 
-const SKILLS = [
+export const SKILLS = [
   { code: "OC", name: "Overzicht creeren", group: "product" },
   { code: "KO", name: "Kritisch oordelen", group: "product" },
   { code: "JO", name: "Juiste kennis ontwikkelen", group: "product" },
@@ -31,15 +29,14 @@ const SKILLS = [
   { code: "RE", name: "Reflecteren", group: "vorming" }
 ];
 
-// De drie LEF-categorieen. De app kleurde ze al, maar noemde ze nergens.
-const SKILL_GROUPS = [
+export const SKILL_GROUPS = [
   { id: "product", label: "Product", note: "wat je oplevert" },
   { id: "sociaal", label: "Sociaal", note: "hoe je samenwerkt" },
   { id: "vorming", label: "Persoonlijke vorming", note: "hoe je jezelf stuurt" }
 ];
 
 // HBO-i: vijf architectuurlagen maal vijf activiteiten is 25 beroepstaken.
-const LAYERS = [
+export const LAYERS = [
   { id: "GI", name: "Gebruikersinteractie" },
   { id: "OP", name: "Organisatieprocessen" },
   { id: "IN", name: "Infrastructuur" },
@@ -47,7 +44,7 @@ const LAYERS = [
   { id: "HW", name: "Hardware interfacing" }
 ];
 
-const ACTIVITIES = [
+export const ACTIVITIES = [
   { id: "AN", name: "Analyseren" },
   { id: "AD", name: "Adviseren" },
   { id: "ON", name: "Ontwerpen" },
@@ -55,7 +52,7 @@ const ACTIVITIES = [
   { id: "MC", name: "Manage & Control" }
 ];
 
-const SEMESTERS = [
+export const SEMESTERS = [
   {
     id: "1-sem-1", title: "Jaar 1 - Semester 1", course: "Open Propedeuse Prod & Dev. 1",
     targetLevel: "Taak (niveau 1)",
@@ -114,126 +111,157 @@ const SEMESTERS = [
   }
 ];
 
-const TRACKS = [
+export const TRACKS = [
   { id: "skills", label: "Vaardigheden", short: "Vaardigheden" },
   { id: "tasks", label: "Beroepstaken", short: "Beroepstaken" },
   { id: "kpm", label: "KPM", short: "KPM" }
 ];
 
-/* ---------- opslag ---------- */
+/* ---------- opslagvorm ---------- */
 
-function emptySemester() {
+export function emptySemester() {
   return { skills: {}, tasks: {}, kpm: [] };
 }
 
-function blankState() {
+export function blankState() {
   return { selectedSemesterId: "", hideDone: false, theme: "system", progress: {} };
 }
 
-// v1 bewaarde de vaardigheden direct onder het semester; v2 zet ze onder .skills
-// zodat beroepstaken en KPM ernaast passen.
-function migrate(parsed) {
-  const state = Object.assign(blankState(), {
-    selectedSemesterId: parsed.selectedSemesterId || "",
-    hideDone: !!parsed.hideDone,
-    theme: parsed.theme || "system",
-    progress: {}
-  });
-  const codes = SKILLS.map((skill) => skill.code);
-  for (const [semesterId, stored] of Object.entries(parsed.progress || {})) {
-    const semester = emptySemester();
-    if (stored && (stored.skills || stored.tasks || stored.kpm)) {
-      semester.skills = stored.skills || {};
-      semester.tasks = stored.tasks || {};
-      semester.kpm = Array.isArray(stored.kpm) ? stored.kpm : [];
-    } else {
-      for (const [key, value] of Object.entries(stored || {})) {
-        if (codes.includes(key)) semester.skills[key] = value;
+export function currentSemester(state) {
+  return SEMESTERS.find((semester) => semester.id === state?.selectedSemesterId) || SEMESTERS[0];
+}
+
+export function semesterData(state, semesterId = currentSemester(state).id) {
+  return state?.progress?.[semesterId] || emptySemester();
+}
+
+function cleanLevel(value, allowStart = false) {
+  const level = Number(value);
+  if (allowStart && level === -1) return -1;
+  return [0, 1, 2, 3, 4].includes(level) ? level : 0;
+}
+
+function cleanNote(value) {
+  return typeof value === "string" ? value.slice(0, 1000) : "";
+}
+
+// Maakt van alles wat uit de database of een back-up komt een voorspelbare staat.
+// Onbekende semesters, vakken en niveaus worden weggegooid.
+export function normalizeState(raw) {
+  const state = blankState();
+  if (!raw || typeof raw !== "object") return state;
+
+  state.selectedSemesterId = SEMESTERS.some((semester) => semester.id === raw.selectedSemesterId)
+    ? raw.selectedSemesterId : "";
+  state.hideDone = Boolean(raw.hideDone);
+  state.theme = ["system", "light", "dark"].includes(raw.theme) ? raw.theme : "system";
+
+  const progress = raw.progress && typeof raw.progress === "object" ? raw.progress : {};
+  for (const semester of SEMESTERS) {
+    const stored = progress[semester.id];
+    if (!stored || typeof stored !== "object") continue;
+
+    const clean = emptySemester();
+    let skillsSource = stored.skills;
+    // v1 bewaarde de vaardigheden direct onder het semester.
+    if ((!skillsSource || typeof skillsSource !== "object") && !stored.tasks && !stored.kpm) {
+      skillsSource = {};
+      for (const skill of SKILLS) {
+        if (stored[skill.code]) skillsSource[skill.code] = stored[skill.code];
       }
     }
-    state.progress[semesterId] = semester;
+
+    if (skillsSource && typeof skillsSource === "object") {
+      for (const skill of SKILLS) {
+        const entry = skillsSource[skill.code];
+        if (!entry || typeof entry !== "object") continue;
+        const rounds = (Array.isArray(entry.rounds) ? entry.rounds : [])
+          .slice(0, 20)
+          .map((round) => ({ level: cleanLevel(round?.level, true), note: cleanNote(round?.note) }));
+        while (rounds.length < 2) rounds.push({ level: 0, note: "" });
+        clean.skills[skill.code] = { rounds };
+      }
+    }
+
+    const tasks = stored.tasks && typeof stored.tasks === "object" ? stored.tasks : {};
+    for (const layer of LAYERS) {
+      for (const activity of ACTIVITIES) {
+        const key = taskKey(layer.id, activity.id);
+        const level = cleanLevel(tasks[key]);
+        if (level) clean.tasks[key] = level;
+      }
+    }
+
+    if (Array.isArray(stored.kpm)) {
+      clean.kpm = stored.kpm.slice(0, 50).map((entry) => ({
+        name: typeof entry?.name === "string" ? entry.name.slice(0, 200) : "",
+        level: cleanLevel(entry?.level)
+      }));
+    }
+
+    if (Object.keys(clean.skills).length || Object.keys(clean.tasks).length || clean.kpm.length) {
+      state.progress[semester.id] = clean;
+    }
   }
+
   return state;
-}
-
-function readStored() {
-  try {
-    const current = localStorage.getItem(STORAGE_KEY);
-    if (current) return migrate(JSON.parse(current));
-    const legacy = localStorage.getItem(LEGACY_KEY);
-    if (legacy) return migrate(JSON.parse(legacy));
-  } catch {
-    /* onleesbare opslag: liever leeg beginnen dan vastlopen */
-  }
-  return blankState();
-}
-
-let state = readStored();
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /* ---------- toegang tot voortgang ---------- */
 
-function currentSemester() {
-  return SEMESTERS.find((semester) => semester.id === state.selectedSemesterId) || SEMESTERS[0];
+export function skillRounds(state, code) {
+  const entry = semesterData(state).skills?.[code];
+  const rounds = Array.isArray(entry?.rounds) ? entry.rounds : [];
+  const copy = rounds.map((round) => ({
+    level: Number(round?.level) || 0,
+    note: typeof round?.note === "string" ? round.note : ""
+  }));
+  while (copy.length < 2) copy.push({ level: 0, note: "" });
+  return copy;
 }
 
-function semesterData(semesterId = currentSemester().id) {
-  if (!state.progress[semesterId]) state.progress[semesterId] = emptySemester();
-  const data = state.progress[semesterId];
-  data.skills ||= {};
-  data.tasks ||= {};
-  data.kpm ||= [];
-  return data;
+export function taskKey(layerId, activityId) {
+  return layerId + "-" + activityId;
 }
 
-function skillProgress(code) {
-  const skills = semesterData().skills;
-  if (!skills[code]) skills[code] = { rounds: [{ level: 0, note: "" }, { level: 0, note: "" }] };
-  const entry = skills[code];
-  entry.rounds ||= [];
-  while (entry.rounds.length < 2) entry.rounds.push({ level: 0, note: "" });
-  entry.rounds.forEach((round) => { round.note ||= ""; });
-  return entry;
+export function taskLevel(state, layerId, activityId) {
+  return Number(semesterData(state).tasks?.[taskKey(layerId, activityId)] || 0);
 }
 
-function taskKey(layerId, activityId) { return layerId + "-" + activityId; }
-function taskLevel(layerId, activityId) { return Number(semesterData().tasks[taskKey(layerId, activityId)] || 0); }
-function setTaskLevel(layerId, activityId, level) {
-  const tasks = semesterData().tasks;
-  if (level) tasks[taskKey(layerId, activityId)] = level;
-  else delete tasks[taskKey(layerId, activityId)];
+export function kpmEntries(state) {
+  const entries = semesterData(state).kpm;
+  return Array.isArray(entries) ? entries : [];
 }
-
-function kpmEntries() { return semesterData().kpm; }
 
 /* ---------- het rekenwerk ---------- */
 
 // Hoogste bereikte niveau, of null als er nog niets staat.
 // Startniveau is -1, dus een kale Math.max tegen 0 zou dat verbergen.
-function highestOf(levels) {
+export function highestOf(levels) {
   const set = levels.map(Number).filter((level) => level !== 0 && !Number.isNaN(level));
   return set.length ? Math.max(...set) : null;
 }
 
-function skillLevel(code) { return highestOf(skillProgress(code).rounds.map((round) => round.level)); }
+export function skillLevel(state, code) {
+  return highestOf(skillRounds(state, code).map((round) => round.level));
+}
 
 // Verdeelt items over de niveau-eisen, hoogste eis eerst. Een item op niveau 2 voldoet
 // ook aan een niveau 1-eis, dus van boven af verdelen levert altijd de beste verdeling.
-function evaluate(tiers, items) {
+export function evaluate(tiers, items) {
   if (!tiers) return null;
-  const pool = items.filter((item) => item.level !== null && item.level !== 0).sort((a, b) => b.level - a.level);
+  const pool = items
+    .map((item) => ({ id: item.id, level: Number(item.level) }))
+    .filter((item) => Number.isFinite(item.level) && item.level !== 0)
+    .sort((a, b) => b.level - a.level);
   const rows = tiers.map((tier) => ({ level: tier.level, count: tier.count, ids: [] })).sort((a, b) => b.level - a.level);
   for (const row of rows) {
     for (let index = 0; index < pool.length && row.ids.length < row.count; index++) {
-      if (pool[index].level >= row.level) { row.ids.push(pool[index].id); pool.splice(index, 1); index--; }
+      if (pool[index].level >= row.level) {
+        row.ids.push(pool[index].id);
+        pool.splice(index, 1);
+        index--;
+      }
     }
   }
   const assigned = {};
@@ -247,39 +275,42 @@ function evaluate(tiers, items) {
   return { rows, assigned, need, have, missing, met: have >= need, percent: need ? Math.round((have / need) * 100) : 0 };
 }
 
-function skillsResult(semester = currentSemester()) {
-  return evaluate(semester.skillTiers, SKILLS.map((skill) => ({ id: skill.code, level: skillLevel(skill.code) })));
+export function skillsResult(state, semester = currentSemester(state)) {
+  return evaluate(semester.skillTiers, SKILLS.map((skill) => ({ id: skill.code, level: skillLevel(state, skill.code) })));
 }
 
-function tasksResult(semester = currentSemester()) {
+export function tasksResult(state, semester = currentSemester(state)) {
   const items = [];
   for (const layer of LAYERS) {
     for (const activity of ACTIVITIES) {
-      items.push({ id: taskKey(layer.id, activity.id), level: taskLevel(layer.id, activity.id) || null });
+      items.push({ id: taskKey(layer.id, activity.id), level: taskLevel(state, layer.id, activity.id) || null });
     }
   }
   return evaluate(semester.hboTiers, items);
 }
 
-function kpmResult(semester = currentSemester()) {
-  return evaluate(semester.kpmTiers, kpmEntries().map((entry, index) => ({ id: String(index), level: Number(entry.level) || null })));
+export function kpmResult(state, semester = currentSemester(state)) {
+  return evaluate(semester.kpmTiers, kpmEntries(state).map((entry, index) => ({
+    id: String(index),
+    level: Number(entry.level) || null
+  })));
 }
 
-function trackResult(trackId) {
-  if (trackId === "skills") return skillsResult();
-  if (trackId === "tasks") return tasksResult();
-  return kpmResult();
+export function trackResult(state, trackId) {
+  if (trackId === "skills") return skillsResult(state);
+  if (trackId === "tasks") return tasksResult(state);
+  return kpmResult(state);
 }
 
-function trackRule(trackId, semester = currentSemester()) {
+export function trackRule(trackId, semester = SEMESTERS[0]) {
   if (trackId === "skills") return semester.skillRule;
   if (trackId === "tasks") return semester.hboRule;
   return semester.kpmRule;
 }
 
 // Alles bij elkaar: het semester is af als elke telbare eis gehaald is.
-function semesterSummary() {
-  const parts = TRACKS.map((track) => ({ track, result: trackResult(track.id) }));
+export function semesterSummary(state) {
+  const parts = TRACKS.map((track) => ({ track, result: trackResult(state, track.id) }));
   const countable = parts.filter((part) => part.result);
   const need = countable.reduce((total, part) => total + part.result.need, 0);
   const have = countable.reduce((total, part) => total + part.result.have, 0);
@@ -293,48 +324,77 @@ function semesterSummary() {
   };
 }
 
-function roundStats() {
+export function isSemesterMet(state, semester) {
+  const results = [
+    semester.skillTiers && skillsResult(state, semester),
+    semester.hboTiers && tasksResult(state, semester),
+    semester.kpmTiers && kpmResult(state, semester)
+  ].filter(Boolean);
+  return results.length > 0 && results.every((result) => result.met);
+}
+
+export function roundStats(state) {
   let done = 0, total = 0;
   for (const skill of SKILLS) {
-    const rounds = skillProgress(skill.code).rounds;
+    const rounds = skillRounds(state, skill.code);
     total += rounds.length;
     done += rounds.filter((round) => round.level).length;
   }
   return { done, total };
 }
 
-function groupSummary(groupId) {
+export function isSkillDone(state, code) {
+  return skillRounds(state, code).every((round) => round.level);
+}
+
+export function groupSummary(state, groupId) {
   const codes = SKILLS.filter((skill) => skill.group === groupId).map((skill) => skill.code);
-  const result = skillsResult();
+  const result = skillsResult(state);
   const counting = result ? codes.filter((code) => result.assigned[code] !== undefined).length : 0;
-  const withLevel = codes.filter((code) => skillLevel(code) !== null).length;
+  const withLevel = codes.filter((code) => skillLevel(state, code) !== null).length;
   return { total: codes.length, counting, withLevel };
 }
 
 /* ---------- labels ---------- */
 
-function levelLabel(level) { return level === -1 ? "Startniveau" : "Niveau " + level; }
-function shortLevel(level) { return level === -1 ? "Start" : "N" + level; }
-function levelBlurb(level) { return (LEVELS.find((option) => option.value === level) || {}).blurb || ""; }
-function roundLabel(index) { return "Ronde " + (index + 1); }
+export function levelLabel(level) {
+  return Number(level) === -1 ? "Startniveau" : "Niveau " + level;
+}
+
+export function shortLevel(level) {
+  return Number(level) === -1 ? "Start" : "N" + level;
+}
+
+export function levelBlurb(level) {
+  return (LEVELS.find((option) => option.value === Number(level)) || {}).blurb || "";
+}
+
+export function roundLabel(index) {
+  return "Ronde " + (index + 1);
+}
 
 /* ---------- back-up ---------- */
 
-function exportPayload() {
+export function exportPayload(state) {
   return JSON.stringify({
     app: "open-ict-voortgang",
     version: 2,
     exportedAt: new Date().toISOString(),
-    state: { selectedSemesterId: state.selectedSemesterId, theme: state.theme, progress: state.progress }
+    state: {
+      selectedSemesterId: state.selectedSemesterId,
+      hideDone: state.hideDone,
+      theme: state.theme,
+      progress: state.progress
+    }
   }, null, 2);
 }
 
-function exportFilename() {
+export function exportFilename() {
   return "open-ict-voortgang-" + new Date().toISOString().slice(0, 10) + ".json";
 }
 
 // Geeft een leesbare reden terug in plaats van te gooien: de melding gaat rechtstreeks naar het scherm.
-function importPayload(text) {
+export function importPayload(text) {
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -344,9 +404,6 @@ function importPayload(text) {
   if (!parsed || parsed.app !== "open-ict-voortgang" || !parsed.state) {
     return { ok: false, error: "Dit lijkt geen back-up van Open ICT Voortgang." };
   }
-  const next = migrate(parsed.state);
-  const semesters = Object.keys(next.progress).length;
-  state = next;
-  if (!saveState()) return { ok: false, error: "Opslaan lukt niet in deze browser." };
-  return { ok: true, semesters };
+  const state = normalizeState(parsed.state);
+  return { ok: true, state, semesters: Object.keys(state.progress).length };
 }

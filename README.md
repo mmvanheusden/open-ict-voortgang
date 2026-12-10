@@ -3,15 +3,13 @@
 Houd je voortgang in de opleiding Open ICT (Hogeschool Utrecht) bij: vaardigheden,
 beroepstaken en KPM, per semester afgezet tegen de eisen van dat semester.
 
-**Live:** https://ramedark.github.io/open-ict-voortgang/
-
-Made by Rami Darkazouni
+Gemaakt door Rami Darkazouni.
 
 ## Wat het bijhoudt
 
 | Onderdeel | Wat | Niveaus |
 | --- | --- | --- |
-| **Vaardigheden** | de 10 LEF-vaardigheden, in drie categorieen: Product, Sociaal, Persoonlijke vorming | Start, 1 t/m 4 |
+| **Vaardigheden** | de 10 LEF-vaardigheden, in drie categorieën: Product, Sociaal, Persoonlijke vorming | Start, 1 t/m 4 |
 | **Beroepstaken** | het HBO-i-raster: 5 architectuurlagen x 5 activiteiten = 25 taken | 1 t/m 4 |
 | **KPM** | de modules kennis en professioneel handelen die je hebt afgerond | 1 t/m 4 |
 
@@ -19,41 +17,83 @@ Per semester staat vast wat je nodig hebt, bijvoorbeeld "6 op niveau 1 en 3 op n
 De app verdeelt je vaardigheden over die eisen (hoogste eis eerst, want een vaardigheid op
 niveau 2 voldoet ook aan een niveau 1-eis) en laat zien wat er nog mist.
 
-## Installeren
+## Draaien met Docker
 
-Er is geen app store nodig.
+```bash
+docker compose up --build -d
+```
 
-- **iPhone** — open de link in Safari, deel-knop, *Zet op beginscherm*.
-- **Android** — open de link in Chrome, menu, *App installeren*.
+Open daarna <http://localhost:3000>.
 
-De app werkt daarna offline.
+De database staat in `./data/open-ict.sqlite` en wordt bij de eerste start automatisch
+aangemaakt. Wil je helemaal opnieuw beginnen? Stop de container en verwijder de map:
 
-## Je gegevens
+```bash
+docker compose down
+sudo rm -rf data
+docker compose up --build -d
+```
 
-Alles staat lokaal op je eigen toestel, in de browseropslag. Er is geen account en er gaat
-niets naar een server. Dat betekent ook: leeg je je browsergegevens, dan is je voortgang weg.
-Maak dus af en toe een back-up via *Instellingen → Back-up maken*. Diezelfde back-up kun je
-terugzetten op een ander toestel, of in de Android-app.
+De container draait als root, dus de map `data/` kan van root zijn. Lukt verwijderen
+zonder sudo niet, gebruik dan `sudo` of verwijder de inhoud met een tijdelijke container:
+
+```bash
+docker run --rm -v "$PWD/data:/data" alpine sh -c 'rm -rf /data/*'
+```
+
+Er zijn geen migraties: de tabel wordt met `CREATE TABLE IF NOT EXISTS` aangemaakt zodra
+de app voor het eerst verbinding maakt met een lege database. De SQLite-database is dus
+wegwerpbaar zolang je de inhoud niet wilt bewaren.
+
+## Je voortgang bewaren
+
+Je kunt de app invullen zonder account. Je voortgang staat dan alleen in de browser totdat
+je op **Bewaren** klikt.
+
+- Bij de eerste keer bewaren maakt de server een code aan, bijvoorbeeld
+  `K7PM-3QXA-9WRT-2HJD`.
+- Die code is je toegang. Bewaar hem goed: je hebt hem nodig om je voortgang later op
+  hetzelfde of een ander toestel terug te openen.
+- De server bewaart alleen een SHA-256-hash van de code, niet de code zelf.
+- Zonder code kan de voortgang niet worden teruggehaald. Er is bewust geen e-mailadres
+  of account aan gekoppeld.
+- Na het laden van een code wordt elke wijziging automatisch bewaard. Met de knop
+  **Bewaren** kun je tussendoor ook handmatig opslaan.
+
+Let op: als twee toestellen tegelijk met dezelfde code werken, wint de laatste opslag.
 
 ## Ontwikkelen
 
-Statische bestanden, geen build-stap:
-
-```
-index.html      opzet van de pagina
-data.js         model, opslag en het rekenwerk achter de eisen
-app.js          schermen
-styles.css      tokens en componenten, licht en donker
-sw.js           service worker voor offline gebruik
-```
-
-Lokaal draaien:
+Vereist Node.js 22 of nieuwer.
 
 ```bash
-npx http-server . -p 4321 -c-1
+npm install
+npm run dev
 ```
 
-## Android
+De ontwikkelserver draait op <http://localhost:5173>. Zonder `DATABASE_PATH` gebruikt de
+app `./data/open-ict.sqlite`.
 
-In dit project zit ook een losse Android-app in Java, met hetzelfde model en dezelfde
-back-upvorm. Een back-up uit de webversie is terug te zetten in de Android-app en andersom.
+Productie bouwen en lokaal starten:
+
+```bash
+npm run build
+DATABASE_PATH=./data/open-ict.sqlite node build
+```
+
+## Opbouw
+
+```
+src/routes/+page.svelte              schermen en globale sheets
+src/routes/api/progress/+server.js   code aanmaken (POST) en voortgang opslaan (PUT)
+src/routes/api/progress/load/        voortgang ophalen met een code
+src/lib/model.js                     vaste gegevens, rekenwerk en normalisatie
+src/lib/store.svelte.js              app-state, automatisch opslaan en codebeheer
+src/lib/server/db.js                 SQLite openen en de tabel aanmaken
+src/lib/server/progress.js           codes hashen, lezen en schrijven
+src/lib/components/                  schermen, tabbladen en sheets
+src/app.css                          tokens en componenten, licht en donker
+```
+
+De app heeft geen linters, formatters of testopzet. SvelteKit draait met
+`@sveltejs/adapter-node`; SQLite gaat via `better-sqlite3`.

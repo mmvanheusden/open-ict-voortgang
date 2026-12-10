@@ -1,3 +1,17 @@
+node_modules
+
+# Output
+.svelte-kit
+build
+
+# Data
+data/
+
+# OS
 .DS_Store
 Thumbs.db
-node_modules/
+
+# Env
+.env
+.env.*
+!.env.example
