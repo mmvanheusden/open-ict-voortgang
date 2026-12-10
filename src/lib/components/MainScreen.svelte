@@ -1,13 +1,14 @@
-<script>
+<script lang="ts">
   import { app, openSheet } from "#lib/store.svelte.js";
   import { TRACKS, trackResult } from "#lib/model.js";
+  import type { TrackId } from "#lib/model.js";
   import Topbar from "./Topbar.svelte";
   import Hero from "./Hero.svelte";
   import SkillsTab from "./tabs/SkillsTab.svelte";
   import TasksTab from "./tabs/TasksTab.svelte";
   import KpmTab from "./tabs/KpmTab.svelte";
 
-  let activeTrack = $state("skills");
+  let activeTrack = $state<TrackId>("skills");
 </script>
 
 <div class="app-shell">
@@ -38,8 +39,7 @@
         {@const result = trackResult(app.state, track.id)}
         <button
           role="tab"
-          class="tab"
-          class:active={track.id === activeTrack}
+          class={["tab", { active: track.id === activeTrack }]}
           aria-selected={track.id === activeTrack}
           onclick={() => (activeTrack = track.id)}
         >

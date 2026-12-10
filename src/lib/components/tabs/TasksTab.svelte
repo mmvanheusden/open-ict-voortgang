@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { app } from "#lib/store.svelte.js";
   import {
     ACTIVITIES,
@@ -15,12 +15,12 @@
   import RuleBar from "../RuleBar.svelte";
   import TaskLevelSheet from "../sheets/TaskLevelSheet.svelte";
 
-  let expandedLayer = $state(LAYERS[0].id);
-  let taskSheet = $state(null);
+  let expandedLayer = $state(LAYERS[0]?.id ?? "GI");
+  let taskSheet = $state<{ layerId: string; activityId: string } | null>(null);
 
   const result = $derived(tasksResult(app.state));
 
-  function levelsFor(layerId) {
+  function levelsFor(layerId: string): number[] {
     return ACTIVITIES.map((activity) => taskLevel(app.state, layerId, activity.id)).filter(Boolean);
   }
 </script>
@@ -31,7 +31,7 @@
 {#each LAYERS as layer (layer.id)}
   {@const levels = levelsFor(layer.id)}
   {@const open = expandedLayer === layer.id}
-  <section class="group layer" class:open={open}>
+  <section class={["group layer", { open }]}>
     <button class="group-head as-button" aria-expanded={open} onclick={() => (expandedLayer = open ? "" : layer.id)}>
       <span class="group-copy">
         <strong>{layer.name}</strong>
@@ -43,8 +43,8 @@
     {#if open}
       {#each ACTIVITIES as activity (activity.id)}
         {@const level = taskLevel(app.state, layer.id, activity.id)}
-        {@const counts = result && result.assigned[taskKey(layer.id, activity.id)] !== undefined}
-        <button class="row task" class:counts={counts} onclick={() => (taskSheet = { layerId: layer.id, activityId: activity.id })}>
+        {@const counts = Boolean(result && result.assigned[taskKey(layer.id, activity.id)] !== undefined)}
+        <button class={["row task", { counts }]} onclick={() => (taskSheet = { layerId: layer.id, activityId: activity.id })}>
           <span class="row-copy">
             <strong>{activity.name}</strong>
             <span>{level ? levelLabel(level) + " · " + levelBlurb(level) : "Nog niet vastgelegd"}</span>

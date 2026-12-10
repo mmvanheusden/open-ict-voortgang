@@ -1,9 +1,10 @@
-<script>
+<script lang="ts">
   import "../app.css";
   import { onMount } from "svelte";
+  import type { Snippet } from "svelte";
   import { app, init } from "#lib/store.svelte.js";
 
-  let { children } = $props();
+  let { children }: { children: Snippet } = $props();
 
   onMount(() => {
     init();
@@ -11,8 +12,8 @@
 
   $effect(() => {
     const theme = app.state.theme || "system";
-    if (theme === "system") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", theme);
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
   });
 </script>
 

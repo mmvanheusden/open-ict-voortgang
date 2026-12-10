@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { app, openSheet, saveNow } from "#lib/store.svelte.js";
 
   const label = $derived(
@@ -18,10 +18,11 @@
   </span>
   {#if app.code || app.state.selectedSemesterId}
   <button
-    class="save-pill"
-    class:saved={app.code && !app.dirty && app.saveStatus !== "error"}
-    class:dirty={!app.code || app.dirty}
-    class:error={app.saveStatus === "error"}
+    class={["save-pill", {
+      saved: app.code && !app.dirty && app.saveStatus !== "error",
+      dirty: !app.code || app.dirty,
+      error: app.saveStatus === "error"
+    }]}
     onclick={() => saveNow()}
     aria-label={label}
     title={label}

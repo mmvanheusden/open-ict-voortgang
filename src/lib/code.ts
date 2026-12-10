@@ -4,17 +4,17 @@
 export const CODE_LENGTH = 16;
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function normalizeCode(value) {
+export function normalizeCode(value: unknown): string {
   return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-export function formatCode(value) {
+export function formatCode(value: unknown): string {
   const code = normalizeCode(value);
   const groups = code.match(/.{1,4}/g);
   return groups ? groups.join("-") : "";
 }
 
-export function isCompleteCode(value) {
+export function isCompleteCode(value: unknown): boolean {
   const code = normalizeCode(value);
   return code.length === CODE_LENGTH
     && [...code].every((character) => CODE_ALPHABET.includes(character));

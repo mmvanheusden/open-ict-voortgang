@@ -1,7 +1,14 @@
-<script>
-  let { title, subtitle = "", onclose, children } = $props();
+<script lang="ts">
+  import type { Snippet } from "svelte";
 
-  function handleKeydown(event) {
+  let { title, subtitle = "", onclose, children }: {
+    title: string;
+    subtitle?: string;
+    onclose: () => void;
+    children: Snippet;
+  } = $props();
+
+  function handleKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") onclose();
   }
 </script>

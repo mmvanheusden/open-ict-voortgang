@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { app, closeSheet, saveNow } from "#lib/store.svelte.js";
   import Modal from "../Modal.svelte";
 </script>

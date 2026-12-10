@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import {
     app,
     closeSheet,
@@ -9,11 +9,18 @@
     showToast
   } from "#lib/store.svelte.js";
   import { formatCode } from "#lib/code.js";
+  import type { Theme } from "#lib/model.js";
   import Modal from "../Modal.svelte";
+
+  const themes: Array<[Theme, string]> = [
+    ["system", "Systeem"],
+    ["light", "Licht"],
+    ["dark", "Donker"]
+  ];
 
   const theme = $derived(app.state.theme || "system");
 
-  async function copyCode() {
+  async function copyCode(): Promise<void> {
     try {
       await navigator.clipboard.writeText(formatCode(app.code));
       showToast("Code gekopieerd");
@@ -22,12 +29,12 @@
     }
   }
 
-  function changeSemester() {
+  function changeSemester(): void {
     closeSheet();
     app.view = "setup";
   }
 
-  async function newProgress() {
+  async function newProgress(): Promise<void> {
     const message = app.code
       ? "Opnieuw beginnen? Je huidige voortgang blijft op de server staan en is met je code terug te halen."
       : "Opnieuw beginnen? Je niet-bewaarde voortgang gaat verloren.";
@@ -39,8 +46,8 @@
 
 <Modal title="Instellingen" subtitle="Thema, semester, code en back-up" onclose={closeSheet}>
   <div class="segmented" role="group" aria-label="Thema">
-    {#each [["system", "Systeem"], ["light", "Licht"], ["dark", "Donker"]] as [id, label] (id)}
-      <button class:on={theme === id} onclick={() => setTheme(id)}>{label}</button>
+    {#each themes as [id, label] (id)}
+      <button class={{ on: theme === id }} onclick={() => setTheme(id)}>{label}</button>
     {/each}
   </div>
 

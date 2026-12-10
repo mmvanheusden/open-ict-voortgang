@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { app, closeSheet, loadCode } from "#lib/store.svelte.js";
   import { formatCode, isCompleteCode } from "#lib/code.js";
   import Modal from "../Modal.svelte";
@@ -7,12 +7,12 @@
   let error = $state("");
   const complete = $derived(isCompleteCode(value));
 
-  function onInput(event) {
-    value = formatCode(event.currentTarget.value);
+  function onInput(input: HTMLInputElement): void {
+    value = formatCode(input.value);
     error = "";
   }
 
-  async function submit(event) {
+  async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     error = "";
     if (!complete) {
@@ -35,7 +35,7 @@
       <input
         class="code-input"
         value={value}
-        oninput={onInput}
+        oninput={(event) => onInput(event.currentTarget)}
         placeholder="XXXX-XXXX-XXXX-XXXX"
         autocomplete="off"
         autocapitalize="characters"

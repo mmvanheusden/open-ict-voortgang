@@ -1,10 +1,45 @@
-import { browser } from "$app/environment";
-import { blankState, currentSemester, exportPayload, importPayload, isSemesterMet, normalizeState } from "./model.js";
+import { browser } from "$app/env";
+import {
+  blankState,
+  currentSemester,
+  exportPayload,
+  importPayload,
+  isSemesterMet,
+  normalizeState
+} from "./model.js";
+import type { AppState, ImportResult, SemesterProgress, Theme } from "./model.js";
 import { formatCode, isCompleteCode, normalizeCode } from "./code.js";
 
 const CODE_KEY = "open-ict-code-v1";
 
-export const app = $state({
+export type View = "setup" | "main" | "complete";
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+export type SheetName = "" | "settings" | "code" | "load" | "save" | "export" | "import";
+
+export interface AppStore {
+  ready: boolean;
+  loading: boolean;
+  view: View;
+  state: AppState;
+  code: string;
+  dirty: boolean;
+  saveStatus: SaveStatus;
+  saveError: string;
+  lastSavedAt: number | null;
+  sheet: SheetName;
+  toast: string;
+}
+
+export interface SaveResult {
+  ok: boolean;
+  code?: string;
+  status?: number;
+  error?: string;
+}
+
+export type LoadResult = { ok: true } | { ok: false; error: string; status?: number };
+
+export const app: AppStore = $state({
   ready: false,
   loading: false,
   view: "setup",
@@ -20,13 +55,13 @@ export const app = $state({
 
 let initialized = false;
 let creating = false;
-let saveTimer = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveInFlight = false;
 let saveQueued = false;
 let changeVersion = 0;
-let toastTimer = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function init() {
+export function init(): void {
   if (initialized || !browser) return;
   initialized = true;
 
@@ -50,7 +85,7 @@ export function init() {
 
 /* ---------- kleine meldingen ---------- */
 
-export function showToast(message) {
+export function showToast(message: string): void {
   app.toast = message;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -59,25 +94,25 @@ export function showToast(message) {
   }, 2200);
 }
 
-export function openSheet(name) {
+export function openSheet(name: Exclude<SheetName, "">): void {
   app.sheet = name;
 }
 
-export function closeSheet() {
+export function closeSheet(): void {
   app.sheet = "";
 }
 
 /* ---------- voortgang die direct bewaard moet worden ---------- */
 
-function snapshot() {
-  return JSON.parse(JSON.stringify(app.state));
+function snapshot(): AppState {
+  return JSON.parse(JSON.stringify(app.state)) as AppState;
 }
 
-function currentMet() {
+function currentMet(): boolean {
   return isSemesterMet(app.state, currentSemester(app.state));
 }
 
-function ensureSemester() {
+function ensureSemester(): SemesterProgress {
   const semester = currentSemester(app.state);
   if (!app.state.progress[semester.id]) {
     app.state.progress[semester.id] = { skills: {}, tasks: {}, kpm: [] };
@@ -89,7 +124,7 @@ function ensureSemester() {
   return data;
 }
 
-function ensureSkill(code) {
+function ensureSkill(code: string) {
   const data = ensureSemester();
   if (!data.skills[code]) data.skills[code] = { rounds: [] };
   const entry = data.skills[code];
@@ -98,7 +133,7 @@ function ensureSkill(code) {
   return entry;
 }
 
-function touch() {
+function touch(): void {
   changeVersion++;
   app.dirty = true;
   if (app.saveStatus !== "saving") app.saveStatus = "idle";
@@ -110,7 +145,7 @@ function touch() {
   }, 700);
 }
 
-function commit(beforeMet) {
+function commit(beforeMet: boolean): void {
   touch();
   if (!beforeMet && currentMet()) {
     setTimeout(() => {
@@ -121,24 +156,24 @@ function commit(beforeMet) {
 
 /* ---------- gebruikersacties ---------- */
 
-export function chooseSemester(semesterId) {
+export function chooseSemester(semesterId: string): void {
   app.state.selectedSemesterId = semesterId;
   app.view = "main";
   touch();
 }
 
-export function setHideDone(value) {
+export function setHideDone(value: boolean): void {
   app.state.hideDone = Boolean(value);
   touch();
 }
 
-export function setTheme(theme) {
+export function setTheme(theme: Theme): void {
   if (!["system", "light", "dark"].includes(theme)) return;
   app.state.theme = theme;
   touch();
 }
 
-export function setSkillRoundLevel(code, index, level) {
+export function setSkillRoundLevel(code: string, index: number, level: number): void {
   const before = currentMet();
   const entry = ensureSkill(code);
   if (!entry.rounds[index]) entry.rounds[index] = { level: 0, note: "" };
@@ -146,7 +181,7 @@ export function setSkillRoundLevel(code, index, level) {
   commit(before);
 }
 
-export function setSkillRoundNote(code, index, note) {
+export function setSkillRoundNote(code: string, index: number, note: string): void {
   const before = currentMet();
   const entry = ensureSkill(code);
   if (!entry.rounds[index]) entry.rounds[index] = { level: 0, note: "" };
@@ -154,14 +189,14 @@ export function setSkillRoundNote(code, index, note) {
   commit(before);
 }
 
-export function addSkillRound(code) {
+export function addSkillRound(code: string): void {
   const before = currentMet();
   const entry = ensureSkill(code);
   entry.rounds.push({ level: 0, note: "" });
   commit(before);
 }
 
-export function removeSkillRound(code, index) {
+export function removeSkillRound(code: string, index: number): void {
   const before = currentMet();
   const entry = ensureSkill(code);
   if (index <= 1 || index >= entry.rounds.length) return;
@@ -169,7 +204,7 @@ export function removeSkillRound(code, index) {
   commit(before);
 }
 
-export function setTaskLevel(layerId, activityId, level) {
+export function setTaskLevel(layerId: string, activityId: string, level: number): void {
   const before = currentMet();
   const data = ensureSemester();
   const key = layerId + "-" + activityId;
@@ -179,7 +214,7 @@ export function setTaskLevel(layerId, activityId, level) {
   commit(before);
 }
 
-export function addKpm() {
+export function addKpm(): number {
   const before = currentMet();
   const data = ensureSemester();
   data.kpm.push({ name: "", level: 0 });
@@ -187,7 +222,7 @@ export function addKpm() {
   return data.kpm.length - 1;
 }
 
-export function updateKpm(index, { name, level }) {
+export function updateKpm(index: number, { name, level }: { name: string; level: number }): void {
   const before = currentMet();
   const data = ensureSemester();
   const entry = data.kpm[index];
@@ -197,7 +232,7 @@ export function updateKpm(index, { name, level }) {
   commit(before);
 }
 
-export function removeKpm(index) {
+export function removeKpm(index: number): void {
   const before = currentMet();
   const data = ensureSemester();
   if (index < 0 || index >= data.kpm.length) return;
@@ -207,12 +242,12 @@ export function removeKpm(index) {
 
 /* ---------- opslaan en laden ---------- */
 
-export async function saveNow() {
+export async function saveNow(): Promise<SaveResult> {
   if (!app.code) return createCode();
   return flushSave({ manual: true });
 }
 
-async function createCode() {
+async function createCode(): Promise<SaveResult> {
   if (creating) return { ok: false };
   creating = true;
   app.saveStatus = "saving";
@@ -223,7 +258,7 @@ async function createCode() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ state: snapshot() })
     });
-    const data = await response.json().catch(() => ({}));
+    const data = (await response.json().catch(() => ({}))) as { code?: unknown; error?: string };
     if (!response.ok) throw new Error(data.error || "Opslaan lukt niet.");
     const code = normalizeCode(data.code);
     if (!isCompleteCode(code)) throw new Error("De server gaf een ongeldige code terug.");
@@ -244,7 +279,7 @@ async function createCode() {
   }
 }
 
-async function flushSave({ manual = false } = {}) {
+async function flushSave({ manual = false }: { manual?: boolean } = {}): Promise<SaveResult> {
   if (saveTimer) {
     clearTimeout(saveTimer);
     saveTimer = null;
@@ -271,7 +306,7 @@ async function flushSave({ manual = false } = {}) {
       if (manual) showToast(app.saveError);
       return { ok: false, status: 404 };
     }
-    const data = await response.json().catch(() => ({}));
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) throw new Error(data.error || "Opslaan lukt niet.");
     app.saveStatus = "saved";
     app.lastSavedAt = Date.now();
@@ -299,7 +334,10 @@ async function flushSave({ manual = false } = {}) {
   }
 }
 
-export async function loadCode(input, { silent = false } = {}) {
+export async function loadCode(
+  input: unknown,
+  { silent = false }: { silent?: boolean } = {}
+): Promise<LoadResult> {
   const code = normalizeCode(input);
   if (!isCompleteCode(code)) {
     const error = "Vul een volledige code van 16 tekens in.";
@@ -315,7 +353,7 @@ export async function loadCode(input, { silent = false } = {}) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code })
     });
-    const data = await response.json().catch(() => ({}));
+    const data = (await response.json().catch(() => ({}))) as { error?: string; state?: unknown };
     if (!response.ok) {
       const error = data.error || "Deze code is niet gevonden.";
       if (!silent) showToast(error);
@@ -342,7 +380,7 @@ export async function loadCode(input, { silent = false } = {}) {
   }
 }
 
-export async function resetProgress() {
+export async function resetProgress(): Promise<void> {
   if (app.code && app.dirty) await flushSave();
   localStorage.removeItem(CODE_KEY);
   const theme = app.state.theme;
@@ -360,11 +398,11 @@ export async function resetProgress() {
 
 /* ---------- back-up ---------- */
 
-export function exportText() {
+export function exportText(): string {
   return exportPayload(app.state);
 }
 
-export function importProgress(text) {
+export function importProgress(text: string): ImportResult {
   const result = importPayload(text);
   if (!result.ok) return result;
   app.state = result.state;

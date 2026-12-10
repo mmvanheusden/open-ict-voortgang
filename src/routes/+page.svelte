@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { app } from "#lib/store.svelte.js";
   import SetupScreen from "#lib/components/SetupScreen.svelte";
   import MainScreen from "#lib/components/MainScreen.svelte";

@@ -64,7 +64,7 @@ Let op: als twee toestellen tegelijk met dezelfde code werken, wint de laatste o
 
 ## Ontwikkelen
 
-Vereist Node.js 22 of nieuwer.
+Vereist Node.js 22.17 of nieuwer.
 
 ```bash
 npm install
@@ -85,15 +85,24 @@ DATABASE_PATH=./data/open-ict.sqlite node build
 
 ```
 src/routes/+page.svelte              schermen en globale sheets
-src/routes/api/progress/+server.js   code aanmaken (POST) en voortgang opslaan (PUT)
+src/routes/api/progress/+server.ts   code aanmaken (POST) en voortgang opslaan (PUT)
 src/routes/api/progress/load/        voortgang ophalen met een code
-src/lib/model.js                     vaste gegevens, rekenwerk en normalisatie
-src/lib/store.svelte.js              app-state, automatisch opslaan en codebeheer
-src/lib/server/db.js                 SQLite openen en de tabel aanmaken
-src/lib/server/progress.js           codes hashen, lezen en schrijven
-src/lib/components/                  schermen, tabbladen en sheets
+src/lib/model.ts                     types, vaste gegevens, rekenwerk en normalisatie
+src/lib/store.svelte.ts              app-state, automatisch opslaan en codebeheer
+src/lib/server/db.ts                 SQLite openen en de tabel aanmaken
+src/lib/server/progress.ts           codes hashen, lezen en schrijven
+src/lib/components/                  schermen, tabbladen en sheets (lang="ts")
 src/app.css                          tokens en componenten, licht en donker
 ```
 
-De app heeft geen linters, formatters of testopzet. SvelteKit draait met
-`@sveltejs/adapter-node`; SQLite gaat via `better-sqlite3`.
+De app is in TypeScript geschreven: modules zijn `.ts` of `.svelte.ts`, componenten
+gebruiken `<script lang="ts">`. Er zijn geen linters, formatters of testopzet.
+
+Typecontrole:
+
+```bash
+npm run check        # svelte-check: componenten en TypeScript
+npm run check:types  # tsc --noEmit
+```
+
+SvelteKit draait met `@sveltejs/adapter-node`; SQLite gaat via `better-sqlite3`.

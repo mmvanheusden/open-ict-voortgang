@@ -1,16 +1,16 @@
-<script>
+<script lang="ts">
   import { addKpm, app, removeKpm, showToast } from "#lib/store.svelte.js";
   import { TASK_LEVELS, kpmEntries, kpmResult, levelBlurb, levelLabel, shortLevel } from "#lib/model.js";
   import LevelTrack from "../LevelTrack.svelte";
   import RuleBar from "../RuleBar.svelte";
   import KpmSheet from "../sheets/KpmSheet.svelte";
 
-  let editIndex = $state(null);
+  let editIndex = $state<number | null>(null);
 
   const entries = $derived(kpmEntries(app.state));
   const result = $derived(kpmResult(app.state));
 
-  function add() {
+  function add(): void {
     editIndex = addKpm();
   }
 </script>
@@ -22,8 +22,8 @@
   <div class="kpm-list">
     {#each entries as entry, index (index)}
       {@const level = Number(entry.level) || 0}
-      {@const counts = result && result.assigned[String(index)] !== undefined}
-      <article class="row kpm" class:counts={counts}>
+      {@const counts = Boolean(result && result.assigned[String(index)] !== undefined)}
+      <article class={["row kpm", { counts }]}>
         <button class="row-main" onclick={() => (editIndex = index)}>
           <span class="row-copy">
             <strong>{entry.name || "Naamloze module"}</strong>

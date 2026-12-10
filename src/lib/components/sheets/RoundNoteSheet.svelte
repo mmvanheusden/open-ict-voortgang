@@ -1,14 +1,18 @@
-<script>
+<script lang="ts">
   import { untrack } from "svelte";
   import { app, setSkillRoundNote, showToast } from "#lib/store.svelte.js";
   import { roundLabel, skillRounds } from "#lib/model.js";
   import Modal from "../Modal.svelte";
 
-  let { code, index, onclose } = $props();
+  let { code, index, onclose }: {
+    code: string;
+    index: number;
+    onclose: () => void;
+  } = $props();
 
   let text = $state(untrack(() => skillRounds(app.state, code)[index]?.note ?? ""));
 
-  function save() {
+  function save(): void {
     setSkillRoundNote(code, index, text.trim());
     showToast("Bewijs opgeslagen");
     onclose();

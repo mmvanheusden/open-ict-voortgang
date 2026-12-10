@@ -1,16 +1,16 @@
-<script>
+<script lang="ts">
   import { untrack } from "svelte";
   import { app, updateKpm, showToast } from "#lib/store.svelte.js";
   import { TASK_LEVELS, kpmEntries } from "#lib/model.js";
   import Modal from "../Modal.svelte";
 
-  let { index, onclose } = $props();
+  let { index, onclose }: { index: number; onclose: () => void } = $props();
 
   const entry = $derived(kpmEntries(app.state)[index]);
   let name = $state(untrack(() => entry?.name ?? ""));
   let level = $state(untrack(() => Number(entry?.level) || 0));
 
-  function save(value = level) {
+  function save(value: number = level): void {
     updateKpm(index, { name: name.trim(), level: value });
     showToast("Module opgeslagen");
     onclose();
@@ -25,7 +25,7 @@
 
   <div class="choices">
     {#each TASK_LEVELS as option (option.value)}
-      <button class="choice" class:selected={level === option.value} onclick={() => (level = option.value)}>
+      <button class={["choice", { selected: level === option.value }]} onclick={() => (level = option.value)}>
         <b>{option.short}</b>
         <span><strong>{option.label}</strong><em>{option.blurb}</em></span>
       </button>

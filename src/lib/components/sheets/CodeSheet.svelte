@@ -1,11 +1,11 @@
-<script>
+<script lang="ts">
   import { app, closeSheet, showToast } from "#lib/store.svelte.js";
   import { formatCode } from "#lib/code.js";
   import Modal from "../Modal.svelte";
 
   const code = $derived(formatCode(app.code));
 
-  async function copy() {
+  async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(code);
       showToast("Code gekopieerd");

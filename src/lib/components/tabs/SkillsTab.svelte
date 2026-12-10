@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import {
     app,
     addSkillRound,
@@ -26,8 +26,8 @@
   import RoundNoteSheet from "../sheets/RoundNoteSheet.svelte";
 
   let expandedSkill = $state("");
-  let levelSheet = $state(null);
-  let noteSheet = $state(null);
+  let levelSheet = $state<{ code: string; index: number } | null>(null);
+  let noteSheet = $state<{ code: string; index: number } | null>(null);
 
   const result = $derived(skillsResult(app.state));
   const stats = $derived(roundStats(app.state));
@@ -48,7 +48,7 @@
   <p>{stats.done}/{stats.total} rondes ingevuld</p>
   <button class="switch-button" aria-pressed={app.state.hideDone} onclick={() => setHideDone(!app.state.hideDone)}>
     <span>verberg klaar</span>
-    <span class="switch" class:on={app.state.hideDone}><i></i></span>
+    <span class={["switch", { on: app.state.hideDone }]}><i></i></span>
   </button>
 </div>
 
@@ -73,7 +73,7 @@
       {@const countsFor = result ? result.assigned[skill.code] : undefined}
       {@const filled = rounds.filter((round) => round.level).length}
       {@const expanded = expandedSkill === skill.code}
-      <article class="row skill" class:open={expanded} class:counts={countsFor !== undefined}>
+      <article class={["row skill", { open: expanded, counts: countsFor !== undefined }]}>
         <button class="row-main" aria-expanded={expanded} onclick={() => (expandedSkill = expanded ? "" : skill.code)}>
           <span class="code">{skill.code}</span>
           <span class="row-copy">
@@ -92,16 +92,16 @@
           <div class="rounds">
             {#each rounds as round, index (index)}
               {@const roundValue = Number(round.level || 0)}
-              <div class="round" class:done={roundValue}>
+              <div class={["round", { done: roundValue }]}>
                 <button class="round-main" onclick={() => (levelSheet = { code: skill.code, index })}>
                   <span class="row-copy">
                     <strong>{roundLabel(index)}</strong>
                     <span>{roundValue ? levelLabel(roundValue) + " · " + levelBlurb(roundValue) : "Tik om een niveau te kiezen"}</span>
                   </span>
-                  <span class="badge" class:empty={!roundValue}>{roundValue ? shortLevel(roundValue) : "Kies"}</span>
+                  <span class={["badge", { empty: !roundValue }]}>{roundValue ? shortLevel(roundValue) : "Kies"}</span>
                 </button>
                 <div class="round-foot">
-                  <button class="note-button" class:filled={Boolean(round.note)} onclick={() => (noteSheet = { code: skill.code, index })}>
+                  <button class={["note-button", { filled: Boolean(round.note) }]} onclick={() => (noteSheet = { code: skill.code, index })}>
                     {round.note || "Bewijs of project toevoegen"}
                   </button>
                   {#if index > 1}

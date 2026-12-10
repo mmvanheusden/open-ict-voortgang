@@ -1,9 +1,9 @@
-<script>
+<script lang="ts">
   import { app, chooseSemester, openSheet } from "#lib/store.svelte.js";
   import { SEMESTERS, isSemesterMet } from "#lib/model.js";
   import Topbar from "./Topbar.svelte";
 
-  let { completed = false } = $props();
+  let { completed = false }: { completed?: boolean } = $props();
 
   const changing = $derived(!completed && Boolean(app.state.selectedSemesterId));
   const hasProgress = $derived(Object.keys(app.state.progress).length > 0);
@@ -38,7 +38,7 @@
           {@const done = isSemesterMet(app.state, semester)}
           {@const isCurrent = semester.id === app.state.selectedSemesterId}
           <li>
-            <button class="semester-choice" class:current={isCurrent} onclick={() => chooseSemester(semester.id)}>
+            <button class={["semester-choice", { current: isCurrent }]} onclick={() => chooseSemester(semester.id)}>
               <span class="semester-step">{done ? "✓" : index + 1}</span>
               <span class="semester-copy">
                 <strong>{semester.title}</strong>
